@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace 'com.ilerisms.app'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.ilerisms.app"
         minSdk 24
-        targetSdk 34
-        versionCode 2
-        versionName "2.0"
+        targetSdk 35
+        versionCode 3
+        versionName "2.0.1"
         buildConfigField "String", "SITE_URL", "\"https://www.ilerisms.com\""
         buildConfigField "String", "SITE_HOST", "\"ilerisms.com\""
     }
@@ -22,7 +22,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders = [adsApp: "ca-app-pub-3940256099942544~3347511713"]
+            buildConfigField 'String', 'BANNER_ID', '"ca-app-pub-3940256099942544/9214589741"'
+        }
         release {
+            manifestPlaceholders = [adsApp: "ca-app-pub-9376853496283653~6123105819"]
+            buildConfigField 'String', 'BANNER_ID', '"ca-app-pub-9376853496283653/5276928000"'
+
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -33,12 +40,15 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = '17'
-    }
+
 }
 
+kotlin { jvmToolchain(17) }
+
 dependencies {
+    implementation "com.google.android.gms:play-services-ads:25.6.0"
+    implementation "com.google.android.ump:user-messaging-platform:4.0.0"
+
     implementation "androidx.core:core-ktx:1.12.0"
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
