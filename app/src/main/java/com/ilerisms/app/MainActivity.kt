@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var lastBackPress = 0L
+    private lateinit var ads: HomeBanner
     private var loadFailed = false
 
     private val filePicker =
@@ -50,7 +51,17 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        val column = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            fitsSystemWindows = true
+        }
+        val content = layoutInflater.inflate(R.layout.activity_main, column, false)
+        content.fitsSystemWindows = false
+        column.addView(content, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        ads = HomeBanner(this)
+        column.addView(ads, android.widget.LinearLayout.LayoutParams(-1, -2))
+        setContentView(column)
+        ads.start()
 
         webView = findViewById(R.id.webView)
         swipeRefresh = findViewById(R.id.swipeRefresh)
@@ -107,9 +118,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent?.data?.takeIf { isSiteUrl(it) }?.let { webView.loadUrl(it.toString()) }
+        intent.data?.takeIf { isSiteUrl(it) }?.let { webView.loadUrl(it.toString()) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -120,15 +131,18 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        ads.resumeAds()
     }
 
     override fun onPause() {
         CookieManager.getInstance().flush()
+        ads.pauseAds()
         webView.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
+        ads.close()
         fileCallback?.onReceiveValue(null)
         fileCallback = null
         (webView.parent as? android.view.ViewGroup)?.removeView(webView)
@@ -148,6 +162,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showOffline(show: Boolean) {
+        if (show) ads.page(null)
         offlineView.visibility = if (show) View.VISIBLE else View.GONE
     }
 
@@ -199,6 +214,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            ads.page(null)
             loadFailed = false
             progress.visibility = View.VISIBLE
         }
@@ -206,11 +222,17 @@ class MainActivity : AppCompatActivity() {
         override fun onPageFinished(view: WebView, url: String?) {
             progress.visibility = View.GONE
             swipeRefresh.isRefreshing = false
+            ads.page(if (loadFailed) null else view.url)
             if (!loadFailed) showOffline(false)
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            ads.page(if (loadFailed) null else url)
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (request.isForMainFrame) {
+                ads.page(null)
                 loadFailed = true
                 swipeRefresh.isRefreshing = false
                 showOffline(true)

@@ -15,7 +15,8 @@
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.IleriSms">
 
-        <activity
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${adsApp}" />
+    <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
